@@ -1,0 +1,51 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 4h
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: urpms
+  mvc:
+    static-path-pattern: /**
+  web:
+    resources:
+      static-locations: classpath:/static/
+  jackson:
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+
+  # 数据源：MySQL 8.0（唯一数据源）
+  # 首次使用前需执行 db/mysql/schema.sql 与 db/mysql/data.sql，应用不会自建表。
+  # 连接参数均可通过环境变量覆盖：DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:urpms}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 2
+  sql:
+    init:
+      mode: never
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+logging:
+  level:
+    root: info
+    com.urpms: info
+  pattern:
+    console: "%d{HH:mm:ss} %-5level %msg%n"

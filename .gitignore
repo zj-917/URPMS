@@ -1,0 +1,25 @@
+# 构建产物
+target/
+*.jar
+*.war
+
+# 运行数据与日志
+data/
+*.log
+logs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.ipr
+*.iws
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 工作区与内部资料（不随源码发布）
+.workbuddy/
+docs/
