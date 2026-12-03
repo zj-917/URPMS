@@ -6,12 +6,20 @@
   Views.Approvals = {
     template: `
     <div>
-      <h2 class="page-title">待办审批</h2>
-      <div class="panel">
-        <div class="toolbar">
-          <span class="muted">{{ user.role === 'ADMIN' ? '科研处终审与结题确认' : '需要我审核的项目申报' }}</span>
-          <div class="grow"></div>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">待办审批</h2>
+          <p class="page-sub">{{ user.role === 'ADMIN' ? '科研处终审、结题确认与支出审批' : '需要我审核的项目申报与支出' }}</p>
+        </div>
+        <div class="page-actions">
           <el-button @click="load">刷新</el-button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <strong>待处理项目</strong>
+          <div class="grow"></div>
+          <span class="muted">{{ rows.length }} 项</span>
         </div>
         <el-table :data="rows" v-loading="loading" size="default" empty-text="暂无待办">
           <el-table-column prop="name" label="项目名称" min-width="240" show-overflow-tooltip />
@@ -39,8 +47,9 @@
       </div>
 
       <div class="panel" style="margin-top:16px">
-        <div class="toolbar">
-          <span class="muted">待审支出 · 负责人登记后需由指导教师或科研处审批</span>
+        <div class="panel-head">
+          <strong>待审支出</strong>
+          <span class="muted">负责人登记后需由指导教师或科研处审批</span>
           <div class="grow"></div>
           <el-tag v-if="pendingExpenses.length" type="warning" size="small">{{ pendingExpenses.length }} 笔待处理</el-tag>
         </div>
@@ -156,10 +165,14 @@
   Views.Achievements = {
     template: `
     <div>
-      <div class="toolbar">
-        <h2 class="page-title" style="margin:0">成果归档</h2>
-        <div class="grow"></div>
-        <el-button type="primary" @click="open()">登记成果</el-button>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">成果归档</h2>
+          <p class="page-sub">论文、专利、软著与获奖登记；同名同类型成果在项目内自动查重</p>
+        </div>
+        <div class="page-actions">
+          <el-button type="primary" @click="open()">登记成果</el-button>
+        </div>
       </div>
       <div class="panel">
         <div class="toolbar">
@@ -313,37 +326,38 @@
   Views.Reports = {
     template: `
     <div>
-      <div class="toolbar">
-        <h2 class="page-title" style="margin:0">统计报表</h2>
-        <div class="grow"></div>
-        <span class="muted">统计范围与当前账号的数据权限一致</span>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">统计报表</h2>
+          <p class="page-sub">统计范围与当前账号的数据权限一致；金额均为已通过审批的支出</p>
+        </div>
       </div>
 
       <div class="stat-grid">
         <div class="stat-card"><div class="label">项目总数</div><div class="value">{{ o.projectTotal || 0 }}</div></div>
-        <div class="stat-card"><div class="label">在执行</div><div class="value" style="color:#1d6f42">{{ o.runningCount || 0 }}</div></div>
+        <div class="stat-card"><div class="label">在执行</div><div class="value">{{ o.runningCount || 0 }}</div></div>
         <div class="stat-card"><div class="label">预算总额（元）</div><div class="value" style="font-size:20px">¥{{ fmt.money(o.budgetTotal) }}</div></div>
         <div class="stat-card"><div class="label">已支出（元）</div><div class="value" style="font-size:20px">¥{{ fmt.money(o.usedTotal) }}</div>
           <div class="sub">执行率 {{ o.budgetRate || 0 }}%</div></div>
       </div>
 
       <el-row :gutter="16">
-        <el-col :span="12"><div class="panel"><div class="toolbar"><strong>项目类型分布</strong></div><div id="c1" class="chart-box"></div></div></el-col>
-        <el-col :span="12"><div class="panel"><div class="toolbar"><strong>项目状态分布</strong></div><div id="c2" class="chart-box"></div></div></el-col>
+        <el-col :span="12"><div class="panel"><div class="panel-head"><strong>项目类型分布</strong></div><div id="c1" class="chart-box"></div></div></el-col>
+        <el-col :span="12"><div class="panel"><div class="panel-head"><strong>项目状态分布</strong></div><div id="c2" class="chart-box"></div></div></el-col>
       </el-row>
 
       <el-row :gutter="16" style="margin-top:16px">
-        <el-col :span="12"><div class="panel"><div class="toolbar"><strong>经费科目结构</strong></div><div id="c3" class="chart-box"></div></div></el-col>
-        <el-col :span="12"><div class="panel"><div class="toolbar"><strong>各学院项目数</strong></div><div id="c4" class="chart-box"></div></div></el-col>
+        <el-col :span="12"><div class="panel"><div class="panel-head"><strong>经费科目结构</strong></div><div id="c3" class="chart-box"></div></div></el-col>
+        <el-col :span="12"><div class="panel"><div class="panel-head"><strong>各学院项目数</strong></div><div id="c4" class="chart-box"></div></div></el-col>
       </el-row>
 
       <div class="panel" style="margin-top:16px">
-        <div class="toolbar"><strong>近 12 个月经费支出趋势（元）</strong></div>
+        <div class="panel-head"><strong>近 12 个月经费支出趋势（元）</strong></div>
         <div id="c5" style="height:280px;width:100%"></div>
       </div>
 
       <div class="panel section-gap">
-        <div class="toolbar"><strong>经费使用情况明细</strong></div>
+        <div class="panel-head"><strong>经费使用情况明细</strong></div>
         <el-table :data="charts.fundRows || []" size="small" max-height="420">
           <el-table-column prop="name" label="项目名称" min-width="250" show-overflow-tooltip />
           <el-table-column prop="dept" label="学院" width="150" />
@@ -360,7 +374,7 @@
           <el-table-column label="执行率" width="160">
             <template #default="{ row }">
               <el-progress :percentage="row.rate || 0" :stroke-width="10"
-                :color="row.rate >= 90 ? '#c0392b' : '#2b5a9b'" />
+                :color="row.rate >= 90 ? '#9F2F2D' : '#1F5C4D'" />
             </template>
           </el-table-column>
         </el-table>
@@ -370,7 +384,7 @@
       const o = ref({});
       const charts = ref({});
       const instances = [];
-      const PALETTE = ['#2b5a9b', '#3a78c2', '#5fa8d3', '#1d6f42', '#b26a00', '#c0392b', '#7b5ea7'];
+      const PALETTE = ['#2F6B5F', '#C08A2E', '#3A6EA5', '#A4503F', '#6B5B95', '#7A8B5A', '#4F7A8A'];
 
       function pie(id, data, name) {
         const el = document.getElementById(id);
@@ -382,7 +396,7 @@
           tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
           legend: {
             orient: 'vertical', right: 8, top: 'middle', itemWidth: 9, itemHeight: 9,
-            itemGap: 9, textStyle: { fontSize: 11, color: '#4a5a72' }
+            itemGap: 9, textStyle: { fontSize: 11, color: '#6F7270' }
           },
           series: [{
             name, type: 'pie', radius: ['34%', '58%'], center: ['30%', '50%'],
@@ -400,20 +414,20 @@
         if (!el) return;
         const chart = echarts.init(el);
         chart.setOption({
-          color: ['#2b5a9b'],
-          grid: { left: 118, right: 30, top: 16, bottom: 24 },
+          color: ['#2F6B5F'],
+          grid: { left: 118, right: 46, top: 16, bottom: 24 },
           tooltip: { trigger: 'axis' },
-          xAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef2f8' } }, minInterval: 1 },
+          xAxis: { type: 'value', splitLine: { lineStyle: { color: '#EFEDE8' } }, minInterval: 1 },
           yAxis: {
             type: 'category', data: (data || []).map(d => d.name),
             axisLine: { show: false }, axisTick: { show: false },
             axisLabel: {
-              fontSize: 11, color: '#4a5a72',
+              fontSize: 11, color: '#6F7270',
               formatter: (v) => (v && v.length > 8) ? v.slice(0, 8) + '…' : v
             }
           },
           series: [{ type: 'bar', barWidth: 16, itemStyle: { borderRadius: [0, 4, 4, 0] },
-            label: { show: true, position: 'right', fontSize: 11, color: '#4a5a72' },
+            label: { show: true, position: 'right', fontSize: 11, color: '#6F7270' },
             data: (data || []).map(d => d.value) }]
         });
         instances.push(chart);
@@ -423,12 +437,13 @@
         if (!el) return;
         const chart = echarts.init(el);
         chart.setOption({
-          color: ['#2b5a9b'],
+          color: ['#3A6EA5'],
           grid: { left: 60, right: 24, top: 20, bottom: 40 },
           tooltip: { trigger: 'axis' },
           xAxis: { type: 'category', data: labels || [], axisLabel: { fontSize: 11, rotate: 30 } },
-          yAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef2f8' } } },
-          series: [{ type: 'line', smooth: true, symbolSize: 6, areaStyle: { opacity: .12 },
+          yAxis: { type: 'value', splitLine: { lineStyle: { color: '#EFEDE8' } } },
+          series: [{ type: 'line', smooth: true, symbolSize: 6, lineStyle: { width: 2 },
+            areaStyle: { opacity: .08 },
             data: (values || []).map(v => Number(v)) }]
         });
         instances.push(chart);
@@ -441,7 +456,15 @@
         charts.value = await api.get('/api/reports/charts');
         await nextTick();
         pie('c1', charts.value.typeDist, '项目类型');
-        pie('c2', charts.value.statusDist, '项目状态');
+        const STATUS_COLOR = {
+          '草稿': '#B9B5AC', '待指导教师审核': '#C08A2E', '待科研处审批': '#A9741F',
+          '执行中': '#2F6B5F', '待结题': '#3A6EA5', '已结题': '#6B5B95',
+          '已驳回': '#A4503F', '已终止': '#8A8D8A'
+        };
+        const statusData = (charts.value.statusDist || []).map(d => ({
+          ...d, itemStyle: { color: STATUS_COLOR[d.name] || '#8A8D8A' }
+        }));
+        pie('c2', statusData, '项目状态');
         pie('c3', (charts.value.subjectDist || []).map(d => ({ name: d.name, value: Number(d.value) })), '经费科目');
         bar('c4', charts.value.deptDist);
         line('c5', charts.value.monthLabels, charts.value.monthValues);
@@ -458,10 +481,14 @@
   Views.Users = {
     template: `
     <div>
-      <div class="toolbar">
-        <h2 class="page-title" style="margin:0">系统管理</h2>
-        <div class="grow"></div>
-        <el-button type="primary" @click="open()">新增用户</el-button>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">系统管理</h2>
+          <p class="page-sub">用户、学院、通知与操作日志；学院代码用于生成项目编号</p>
+        </div>
+        <div class="page-actions">
+          <el-button type="primary" @click="open()">新增用户</el-button>
+        </div>
       </div>
 
       <div class="panel">
@@ -549,6 +576,12 @@
           <el-form-item label="职称/身份">
             <el-input v-model="form.title" maxlength="50" show-word-limit />
           </el-form-item>
+          <el-form-item label="邮箱">
+            <el-input v-model="form.email" maxlength="100" placeholder="name@example.com" />
+          </el-form-item>
+          <el-form-item label="联系电话">
+            <el-input v-model="form.phone" maxlength="30" placeholder="手机或办公电话" />
+          </el-form-item>
           <el-form-item label="状态">
             <el-switch v-model="form.status" :active-value="1" :inactive-value="0"
               active-text="正常" inactive-text="停用" />
@@ -590,7 +623,7 @@
       const deptDialog = ref(false);
       const deptForm = reactive({ id: null, name: '', code: '' });
       const form = reactive({ id: null, username: '', realName: '', role: 'STUDENT',
-        deptId: null, title: '', password: '', status: 1 });
+        deptId: null, title: '', email: '', phone: '', password: '', status: 1 });
 
       async function load() {
         loading.value = true;
@@ -609,6 +642,8 @@
         form.role = row ? row.role : 'STUDENT';
         form.deptId = row ? row.deptId : null;
         form.title = row ? row.title : '';
+        form.email = row ? row.email : '';
+        form.phone = row ? row.phone : '';
         form.password = '';
         form.status = row ? row.status : 1;
         dialog.value = true;

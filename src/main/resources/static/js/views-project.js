@@ -8,10 +8,14 @@
   Views.ProjectList = {
     template: `
     <div>
-      <div class="toolbar">
-        <h2 class="page-title" style="margin:0">项目管理</h2>
-        <div class="grow"></div>
-        <el-button v-if="isStudent" type="primary" @click="$router.push('/projects/new')">申报项目</el-button>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">项目管理</h2>
+          <p class="page-sub">按状态、类型和我的角色筛选；点击项目名称查看详情与参与成员</p>
+        </div>
+        <div class="page-actions">
+          <el-button v-if="isStudent" type="primary" @click="$router.push('/projects/new')">申报项目</el-button>
+        </div>
       </div>
 
       <div class="panel">
@@ -150,11 +154,15 @@
   Views.ProjectForm = {
     template: `
     <div>
-      <div class="toolbar">
-        <h2 class="page-title" style="margin:0">{{ isEdit ? '编辑申报材料' : '项目申报' }}</h2>
-        <div class="grow"></div>
-        <el-button @click="$router.back()">返回</el-button>
-        <el-button type="primary" :loading="saving" @click="save">保存草稿</el-button>
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">{{ isEdit ? '编辑申报材料' : '项目申报' }}</h2>
+          <p class="page-sub">先保存草稿再提交；提交后进入指导教师审核，材料不可直接修改</p>
+        </div>
+        <div class="page-actions">
+          <el-button @click="$router.back()">返回</el-button>
+          <el-button type="primary" :loading="saving" @click="save">保存草稿</el-button>
+        </div>
       </div>
 
       <div class="panel" v-loading="loading">
@@ -354,36 +362,55 @@
   Views.ProjectDetail = {
     template: `
     <div v-loading="loading">
-      <div class="toolbar">
-        <el-button @click="$router.push('/projects')">返回列表</el-button>
-        <h2 class="page-title" style="margin:0;flex:1">{{ p.name }}</h2>
-        <el-tag :type="fmt.statusType(p.status)" size="large">{{ p.statusText }}</el-tag>
-      </div>
-
-      <div class="panel">
-        <el-descriptions :column="3" border size="default">
-          <el-descriptions-item label="项目编号">{{ p.code || '待立项生成' }}</el-descriptions-item>
-          <el-descriptions-item label="项目类型">{{ p.type }}</el-descriptions-item>
-          <el-descriptions-item label="项目级别">{{ p.level || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="负责人">{{ p.leaderName }}</el-descriptions-item>
-          <el-descriptions-item label="指导教师">{{ p.teacherName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="所属学院">{{ p.deptName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="起止日期">{{ fmt.date(p.startDate) }} 至 {{ fmt.date(p.endDate) }}</el-descriptions-item>
-          <el-descriptions-item label="预算总额">¥{{ fmt.money(p.budgetTotal) }}</el-descriptions-item>
-          <el-descriptions-item label="已支出">¥{{ fmt.money(p.usedAmount) }}</el-descriptions-item>
-          <el-descriptions-item label="研究内容" :span="3">{{ p.summary || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="预期成果" :span="3">{{ p.expected || '-' }}</el-descriptions-item>
-        </el-descriptions>
-
-        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-          <el-button v-if="canSubmit" type="success" @click="submit">提交申报</el-button>
+      <div class="detail-head">
+        <div style="flex:1;min-width:0">
+          <div class="row" style="gap:10px;margin-bottom:8px">
+            <el-button link size="small" @click="$router.push('/projects')">← 项目管理</el-button>
+            <el-tag :type="fmt.statusType(p.status)" size="small">{{ p.statusText }}</el-tag>
+          </div>
+          <h2>{{ p.name }}</h2>
+          <div class="meta">
+            <span>编号 <b>{{ p.code || '待立项生成' }}</b></span>
+            <span>{{ p.type }}</span>
+            <span v-if="p.level">{{ p.level }}</span>
+            <span>{{ p.deptName || '-' }}</span>
+            <span>起止 {{ fmt.date(p.startDate) }} — {{ fmt.date(p.endDate) }}</span>
+          </div>
+          <div class="member-line">
+            <span class="muted">负责人</span>
+            <span class="chip lead"><span class="dot">{{ initialOf(p.leaderName) }}</span>{{ p.leaderName }}</span>
+            <template v-if="p.teacherName">
+              <span class="muted">指导教师</span>
+              <span class="chip teacher"><span class="dot">{{ initialOf(p.teacherName) }}</span>{{ p.teacherName }}</span>
+            </template>
+            <template v-if="members.length">
+              <span class="muted">参与成员</span>
+              <span class="chip" v-for="m in members" :key="m.id">
+                <span class="dot">{{ initialOf(m.userName) }}</span>{{ m.userName }}
+              </span>
+            </template>
+            <span class="muted" v-else>暂无参与成员</span>
+          </div>
+        </div>
+        <div class="detail-actions">
+          <el-button v-if="canSubmit" type="primary" @click="submit">提交申报</el-button>
           <el-button v-if="canEdit" @click="$router.push('/projects/' + p.id + '/edit')">编辑材料</el-button>
           <el-button v-if="canApprove" type="primary" @click="openApprove('PASS')">审核通过</el-button>
           <el-button v-if="canApprove" type="danger" plain @click="openApprove('REJECT')">驳回</el-button>
-          <el-button v-if="canFinishApply" type="warning" @click="finishApply">申请结题</el-button>
+          <el-button v-if="canFinishApply" type="warning" plain @click="finishApply">申请结题</el-button>
           <el-button v-if="canCancelFinish" type="warning" plain @click="cancelFinish">撤销结题申请</el-button>
           <el-button v-if="canTerminate" type="danger" plain @click="terminate">终止项目</el-button>
         </div>
+      </div>
+
+      <div class="panel">
+        <el-descriptions :column="3" size="default">
+          <el-descriptions-item label="预算总额">¥{{ fmt.money(p.budgetTotal) }}</el-descriptions-item>
+          <el-descriptions-item label="已支出">¥{{ fmt.money(p.usedAmount) }}</el-descriptions-item>
+          <el-descriptions-item label="整体进度">{{ p.progress || 0 }}%</el-descriptions-item>
+          <el-descriptions-item label="研究内容" :span="3">{{ p.summary || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="预期成果" :span="3">{{ p.expected || '-' }}</el-descriptions-item>
+        </el-descriptions>
       </div>
 
       <div class="panel section-gap">
@@ -391,7 +418,7 @@
           <el-tab-pane label="进度跟踪" name="node">
             <div class="toolbar">
               <span class="muted">里程碑节点用于记录阶段进展，全部完成后才可申请结题</span>
-              <span style="margin-left:18px;color:#1f3c68">整体进度 <b>{{ p.progress || 0 }}%</b>（节点平均值）</span>
+              <span style="margin-left:18px;color:#1F5C4D">整体进度 <b>{{ p.progress || 0 }}%</b>（节点平均值）</span>
               <div class="grow"></div>
               <el-button v-if="canManageNode" size="small" type="primary" @click="openNode()">新增节点</el-button>
             </div>
@@ -426,7 +453,7 @@
           <el-tab-pane label="经费管理" name="fund">
             <el-row :gutter="16">
               <el-col :span="24">
-                <div class="toolbar"><strong>预算执行情况</strong>
+                <div class="panel-head"><strong>预算执行情况</strong>
                   <div class="grow"></div>
                   <span class="muted">执行率 {{ summary.rate || 0 }}%</span>
                 </div>
@@ -458,7 +485,7 @@
             </el-row>
             <el-row :gutter="16" style="margin-top:8px">
               <el-col :span="24">
-                <div class="toolbar"><strong>支出明细</strong>
+                <div class="panel-head"><strong>支出明细</strong>
                   <div class="grow"></div>
                   <el-button v-if="canOperateFund" size="small" type="primary" @click="openExpense">登记支出</el-button>
                 </div>
@@ -618,6 +645,7 @@
       const approvals = ref([]);
       const expenses = ref([]);
       const achievements = ref([]);
+      const members = ref([]);
       const summary = ref({});
       const loading = ref(false);
       const tab = ref('node');
@@ -661,6 +689,9 @@
       function expenseTagType(s) {
         return s === 'APPROVED' ? 'success' : (s === 'REJECTED' ? 'danger' : 'warning');
       }
+      function initialOf(name) {
+        return (name || '?').slice(0, 1);
+      }
 
       async function loadAll() {
         loading.value = true;
@@ -669,6 +700,7 @@
           nodes.value = await api.get('/api/projects/' + id + '/nodes');
           approvals.value = await api.get('/api/projects/' + id + '/approvals');
           expenses.value = await api.get('/api/projects/' + id + '/expenses');
+          members.value = await api.get('/api/projects/' + id + '/members');
           summary.value = await api.get('/api/projects/' + id + '/fund-summary');
           const ach = await api.get('/api/achievements?projectId=' + id + '&pageNum=1&pageSize=100');
           achievements.value = ach.records || [];
@@ -808,12 +840,12 @@
 
       onMounted(loadAll);
       return {
-        p, nodes, approvals, expenses, achievements, summary, loading, tab,
+        p, nodes, approvals, expenses, achievements, members, summary, loading, tab,
         approveDialog, approveResult, approveOpinion, nodeDialog, nodeForm, expenseDialog, expenseForm,
         auditDialog, auditResult, auditOpinion, auditRow,
         canEdit, canSubmit, canApprove, canFinishApply, canTerminate, canOperateFund, canManageNode,
         canCancelFinish, canAuditExpense,
-        resultText, expenseStatusText, expenseTagType,
+        resultText, expenseStatusText, expenseTagType, initialOf,
         submit, openApprove, doApprove, finishApply, terminate, cancelFinish,
         openNode, saveNode, onDoneChange, removeNode, openExpense, saveExpense, removeExpense,
         openAudit, doAudit
