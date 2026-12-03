@@ -104,6 +104,8 @@ public class SystemService {
         Validate.maxLen(username, 50, "账号");
         Validate.maxLen(realName, 50, "姓名");
         Validate.maxLen(u.getTitle(), 50, "职称/身份");
+        Validate.maxLen(u.getEmail(), 100, "邮箱");
+        Validate.maxLen(u.getPhone(), 30, "联系电话");
         String role = Validate.trimToNull(u.getRole());
         if (role == null || !ROLES.contains(role)) {
             throw new BizException("角色不合法");
@@ -126,6 +128,8 @@ public class SystemService {
             u.setRealName(realName);
             u.setRole(role);
             u.setTitle(Validate.trimToNull(u.getTitle()));
+            u.setEmail(Validate.trimToNull(u.getEmail()));
+            u.setPhone(Validate.trimToNull(u.getPhone()));
             u.setPassword(PasswordUtil.encode(raw, username));
             u.setStatus(1);
             u.setCreateTime(LocalDateTime.now());
@@ -149,6 +153,8 @@ public class SystemService {
         db.setRole(role);
         db.setDeptId(u.getDeptId());
         db.setTitle(Validate.trimToNull(u.getTitle()));
+        db.setEmail(Validate.trimToNull(u.getEmail()));
+        db.setPhone(Validate.trimToNull(u.getPhone()));
         // 前端未传 status 时保持原值，避免“编辑资料把停用账号自动恢复”
         if (u.getStatus() != null) {
             db.setStatus(u.getStatus());

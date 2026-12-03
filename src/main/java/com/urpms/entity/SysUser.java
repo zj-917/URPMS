@@ -22,6 +22,10 @@ public class SysUser {
     private Integer deptId;
     @TableField(updateStrategy = FieldStrategy.IGNORED)
     private String title;
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    private String email;
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    private String phone;
     private Integer status;
     private LocalDateTime createTime;
 

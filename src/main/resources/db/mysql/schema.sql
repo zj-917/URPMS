@@ -27,6 +27,8 @@ CREATE TABLE sys_user (
     role        VARCHAR(20)  NOT NULL COMMENT '角色 STUDENT/TEACHER/ADMIN',
     dept_id     INT COMMENT '所属学院',
     title       VARCHAR(50) COMMENT '职称或身份',
+    email       VARCHAR(100) COMMENT '联系邮箱，本人可在个人中心维护',
+    phone       VARCHAR(30) COMMENT '联系电话，本人可在个人中心维护',
     status      INT DEFAULT 1 COMMENT '1 正常 0 停用',
     create_time DATETIME,
     KEY idx_user_role (role)

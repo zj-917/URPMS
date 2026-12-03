@@ -22,6 +22,14 @@ INSERT IGNORE INTO sys_user (id, username, password, real_name, role, dept_id, t
 INSERT IGNORE INTO sys_user (id, username, password, real_name, role, dept_id, title, status, create_time) VALUES
  (6, 's003', '3660e37eea8f4e0f0a75164775326f7412c7a8cfc75aa9a7409bc3488f039293', '陈静', 'STUDENT', 2, '博士研究生', 1, '2025-08-21 10:10:00');
 
+-- 演示联系方式（个人中心可修改）
+UPDATE sys_user SET email='admin@urpms.edu.cn', phone='0773-5800000' WHERE username='admin';
+UPDATE sys_user SET email='zhangwei@urpms.edu.cn', phone='13907730001' WHERE username='t001';
+UPDATE sys_user SET email='lina@urpms.edu.cn', phone='13907730002' WHERE username='t002';
+UPDATE sys_user SET email='wangqiang@urpms.edu.cn', phone='13907730003' WHERE username='s001';
+UPDATE sys_user SET email='liuyang@urpms.edu.cn', phone='13907730004' WHERE username='s002';
+UPDATE sys_user SET email='chenjing@urpms.edu.cn', phone='13907730005' WHERE username='s003';
+
 INSERT IGNORE INTO project (id, code, name, type, level, leader_id, teacher_id, dept_id, start_date, end_date, budget_total, status, summary, expected, apply_time, approve_time, finish_time, create_time, update_time) VALUES
  (1, 'URP2025-CS-0001', '面向智慧校园的多模态检索关键技术研究', '应用基础研究', '省级', 4, 2, 1,
   '2025-09-01', '2026-08-31', 80000.00, 'RUNNING',
