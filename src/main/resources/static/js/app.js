@@ -1,8 +1,15 @@
-/* 应用入口：路由、布局、登录态守卫 */
+/*
+ * 应用入口：路由表、登录守卫、壳层布局与全局状态。
+ *
+ * 路由 meta.roles 控制页面级准入，beforeEach 在进入前拦截未登录与越权访问；
+ * 壳层负责侧栏导航、面包屑、待办角标与折叠状态（折叠记忆存在 localStorage）。
+ * 待办角标由各页面派发 urpms:refresh-todo 事件主动刷新，不做轮询。
+ */
 (function () {
   const { createApp, ref, computed, onMounted, onBeforeUnmount, watch } = Vue;
   const { createRouter, createWebHashHistory } = VueRouter;
 
+  /* 路由表：meta.public 免登录，meta.roles 限定角色；未命中路由一律回首页。 */
   const routes = [
     { path: '/login', component: Views.Login, meta: { public: true } },
     { path: '/', component: Views.Dashboard },
@@ -21,6 +28,7 @@
 
   const router = createRouter({ history: createWebHashHistory(), routes });
 
+  /* 前置守卫：先判登录态再判角色；已登录访问登录页时直接送回首页。 */
   router.beforeEach((to, from, next) => {
     const user = api.getUser();
     if (!to.meta.public && !user) {
@@ -49,6 +57,7 @@
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0'
   };
 
+  /* 壳层组件：登录页只渲染 router-view，其余页面套上侧栏与顶栏。 */
   const Shell = {
     template: `
     <router-view v-if="isPlain" />
@@ -221,6 +230,7 @@
         }
       });
 
+      /* 同步用户：先用本地缓存保证首屏不闪，再用 /auth/me 覆盖成数据库最新状态。 */
       async function syncUser() {
         user.value = api.getUser() || {};
         try {

@@ -1,8 +1,15 @@
-/* 通用视图：登录、工作台、通知公告、个人中心 */
+/*
+ * 通用视图：登录、工作台、个人中心、通知公告。
+ *
+ * 每个 Views.X 是一个页面级组件（template 字符串 + setup 返回的响应式状态），
+ * 由 app.js 的路由挂载。本文件不承载业务规则，只负责取数与渲染；
+ * 按钮显隐按角色判断，真正的权限校验在后端。
+ */
 (function (global) {
   const Views = global.Views = global.Views || {};
   const { ref, reactive, onMounted, computed } = Vue;
 
+/* 登录页：左侧品牌说明、右侧表单。演示账号直接展示，方便验收时切换角色。 */
   Views.Login = {
     template: `
     <div class="login-wrap">
@@ -44,6 +51,7 @@
       const form = reactive({ username: 'admin', password: '123456' });
       const loading = ref(false);
       const router = VueRouter.useRouter();
+      // 登录：成功后缓存用户并跳转首页；失败提示由 api.js 统一处理
       async function submit() {
         if (!form.username || !form.password) {
           ElementPlus.ElMessage.warning('请输入账号与密码');
@@ -65,6 +73,7 @@
     }
   };
 
+/* 工作台：指标卡、经费执行进度、状态分布、待办与通知双栏。数据来自 /reports/overview。 */
   Views.Dashboard = {
     template: `
     <div>
@@ -206,6 +215,7 @@
     }
   };
 
+/* 通知公告：所有人可读；管理员可发布、修改、删除。 */
   Views.Notices = {
     template: `
     <div>
@@ -287,6 +297,7 @@
   };
 
   /* ---------------- 个人中心 ---------------- */
+/* 个人中心：左侧身份卡与项目/成果统计，右侧联系方式与改密表单。 */
   Views.Profile = {
     template: `
     <div>
@@ -380,6 +391,7 @@
         form.phone = info.value.phone || '';
       }
 
+      // 保存资料：只提交职称、邮箱、电话，姓名与角色由管理员维护
       async function save() {
         saving.value = true;
         try {
@@ -393,6 +405,7 @@
         }
       }
 
+      // 改密：确认两次输入一致后提交；成功后当前会话不失效
       async function changePassword() {
         if (!pwd.oldPassword || !pwd.newPassword) {
           ElementPlus.ElMessage.warning('请填写原密码与新密码');

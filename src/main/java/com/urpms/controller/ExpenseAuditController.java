@@ -22,6 +22,7 @@ public class ExpenseAuditController {
     }
 
     @GetMapping("/pending")
+/** 待我审批的支出：教师看自己指导的项目，管理员看全部。 */
     public Result<List<FundExpense>> pending() {
         return Result.ok(fundService.pendingAudits(UserContext.get()));
     }

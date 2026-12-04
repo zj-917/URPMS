@@ -11,6 +11,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * 项目申报与修改的入参。
+ *
+ * 只承载用户填写的内容：负责人取自会话，学院强制取学籍所在学院，编号与状态由 Service 决定，
+ * 因此都不在此处接收。budgets 交给 BudgetWriter 覆盖式写入，memberIds 由 Service 去重并校验学生身份。
+ */
 @Data
 public class ProjectForm {
     private Integer id;

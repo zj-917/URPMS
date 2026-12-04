@@ -1,10 +1,17 @@
-/* 项目相关视图：列表、详情、申报表单 */
+/*
+ * 项目相关视图：列表、申报表单、项目详情。
+ *
+ * ProjectDetail 是前端最复杂的页面，含概览 / 里程碑 / 经费 / 审批 / 成果五个页签，
+ * 进入时并发拉取项目、节点、审批、支出与经费汇总五份数据。
+ * 可操作按钮由「角色 + 项目状态 + 是否负责人」共同决定，判断口径与后端保持一致。
+ */
 (function (global) {
   const Views = global.Views = global.Views || {};
   const { ref, reactive, onMounted, computed, watch } = Vue;
 
   const SUBJECTS = ['设备费', '材料费', '差旅费', '会议费', '劳务费', '出版费', '其他'];
 
+/* 项目列表：筛选条件 + 表格。scope 切换「我主持 / 我参与 / 我指导 / 待我处理」。 */
   Views.ProjectList = {
     template: `
     <div>
@@ -98,6 +105,7 @@
           && row.leaderId === user.id;
       }
 
+      // 列表：筛选条件与分页一起提交，响应的 total 交给分页器
       async function load() {
         loading.value = true;
         try {
@@ -120,6 +128,7 @@
         q.pageNum = 1;
         load();
       }
+      // 提交申报：先二次确认，成功后刷新列表并触发待办角标更新
       async function submit(row) {
         if (!(await api.confirm('提交后将进入指导教师审核环节，提交期间不可修改，确认提交？', '提交申报'))) {
           return;
@@ -151,6 +160,7 @@
     }
   };
 
+/* 申报与编辑表单：基本信息、参与成员、预算子表；保存草稿后跳转详情。 */
   Views.ProjectForm = {
     template: `
     <div>
@@ -292,6 +302,7 @@
         form.budgets.push({ subject: next, amount: 0 });
       }
 
+      // 保存草稿：本地先校验必填项，成功后跳转详情页
       async function save() {
         if (!form.name) { ElementPlus.ElMessage.warning('请填写项目名称'); return; }
         if (!form.type) { ElementPlus.ElMessage.warning('请选择项目类型'); return; }
@@ -359,6 +370,7 @@
     }
   };
 
+/* 项目详情：概览、里程碑、经费、审批、成果五个页签，按状态与角色显示可执行操作。 */
   Views.ProjectDetail = {
     template: `
     <div v-loading="loading">
@@ -693,6 +705,7 @@
         return (name || '?').slice(0, 1);
       }
 
+      // 详情首屏：串行拉取七份数据（项目、节点、审批、支出、成员、经费汇总、成果）
       async function loadAll() {
         loading.value = true;
         try {
@@ -723,6 +736,7 @@
         approveOpinion.value = '';
         approveDialog.value = true;
       }
+      // 执行审批：提交弹窗中选择的结果与意见，成功后重新拉取详情
       async function doApprove() {
         if (approveResult.value === 'REJECT' && !approveOpinion.value.trim()) {
           ElementPlus.ElMessage.warning('驳回必须填写理由');
@@ -743,6 +757,7 @@
         loadAll();
         window.dispatchEvent(new Event('urpms:refresh-todo'));
       }
+      // 终止项目：必须填原因，确认后不可撤销，同时会驳回待审支出
       async function terminate() {
         let value;
         try {
@@ -764,6 +779,7 @@
         nodeForm.remark = row ? row.remark : '';
         nodeDialog.value = true;
       }
+      // 保存里程碑：完成与进度联动，置为完成时后端会补实际日期
       async function saveNode() {
         if (!nodeForm.name) { ElementPlus.ElMessage.warning('请填写节点名称'); return; }
         const payload = { ...nodeForm, planDate: nodeForm.planDate || null, actualDate: nodeForm.actualDate || null };

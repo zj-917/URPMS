@@ -62,6 +62,11 @@ public class FundService {
         this.systemService = systemService;
     }
 
+    /**
+     * 取项目并校验存在性，供本类内部复用。
+     *
+     * 只判断"有没有"，不判断"能不能看"——调用方必须自己补 checkOwner 或走 ProjectService.detail。
+     */
     public Project projectOf(Integer projectId) {
         Project p = projectMapper.selectById(projectId);
         if (p == null) {
@@ -127,6 +132,10 @@ public class FundService {
     }
 
     @Transactional
+    /**
+     * 保存预算（经费页入口）：仅负责人或管理员可改，项目必须在执行中。
+     * 实际写入委托 BudgetWriter，与申报页共用同一套校验与总额回写逻辑。
+     */
     public void saveBudgets(Integer projectId, List<ProjectForm.BudgetItem> items, SessionUser user) {
         Project p = projectOf(projectId);
         checkOwner(p, user);
@@ -141,6 +150,7 @@ public class FundService {
         systemService.log(user, "保存预算", "项目 #" + projectId + " 预算合计 " + total);
     }
 
+    /** 项目支出明细，按支出日期倒序（同日按主键倒序），并补齐登记人姓名。 */
     public List<FundExpense> expenses(Integer projectId) {
         List<FundExpense> list = expenseMapper.selectList(new QueryWrapper<FundExpense>()
                 .eq("project_id", projectId).orderByDesc("expense_date").orderByDesc("id"));
@@ -158,6 +168,12 @@ public class FundService {
     }
 
     @Transactional
+    /**
+     * 登记支出：写入一条待审批记录，不直接计入已支出。
+     *
+     * 校验链：项目存在且执行中 → 操作人是负责人或管理员 → 科目必须在预算内 →
+     * 日期落在项目周期内且不晚于今天 → 已通过 + 待审金额不超该科目额度（锁定读）。
+     */
     public void addExpense(ExpenseForm f, SessionUser user) {
         Project p = projectOf(f.getProjectId());
         checkOwner(p, user);
@@ -314,6 +330,11 @@ public class FundService {
     }
 
     @Transactional
+    /**
+     * 删除支出：待审与已驳回可删，已通过只有管理员能删（冲正）。
+     *
+     * 同时校验支出确实属于路径中的项目，避免传错 id 误删他人记录。
+     */
     public void removeExpense(Integer projectId, Integer expenseId, SessionUser user) {
         FundExpense e = expenseMapper.selectById(expenseId);
         if (e == null) {

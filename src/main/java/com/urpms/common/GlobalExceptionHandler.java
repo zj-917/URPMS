@@ -14,17 +14,28 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+/**
+ * 全局异常出口：把各类异常统一翻译成 {code,msg}，让前端只处理一种响应结构。
+ *
+ * 分流原则：
+ * 1. 业务异常按自带 code 原样返回，文案直接展示给用户；
+ * 2. 参数类异常（校验失败、JSON 解析失败、类型不匹配）统一 400 并给出可读提示；
+ * 3. 数据完整性冲突多为唯一索引或外键约束，也归为 400，避免把 SQL 细节透出去；
+ * 4. 其余未预期异常记 error 日志后返回 500，前端只看到通用提示。
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BizException.class)
+/** 业务异常：按自带 code 返回，文案直接给用户，不记错误日志。 */
     public Result<Void> handleBiz(BizException e) {
         return Result.fail(e.getCode(), e.getMessage());
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
+/** 表单参数校验失败：把字段错误整理成一句可读提示返回 400。 */
     public Result<Void> handleValidation(BindException e) {
         FieldError fe = e.getBindingResult().getFieldError();
         String msg = fe == null ? "参数校验不通过" : fe.getDefaultMessage();
@@ -32,6 +43,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
+/** 路径或查询参数上的约束校验失败，同样归为 400。 */
     public Result<Void> handleConstraint(ConstraintViolationException e) {
         String msg = e.getConstraintViolations().stream()
                 .findFirst().map(v -> v.getMessage()).orElse("参数校验不通过");
@@ -49,6 +61,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
+/** 请求体无法解析（JSON 语法错误、日期格式不对），提示检查参数格式。 */
     public Result<Void> handleUnreadable(HttpMessageNotReadableException e) {
         return Result.fail(400, "请求参数格式不正确，请检查日期、金额等字段");
     }
@@ -78,6 +91,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
+/** 兜底：未预期异常记 error 日志，对外只给通用提示，不暴露堆栈与 SQL。 */
     public Result<Void> handleOther(Exception e) {
         log.error("未处理异常", e);
         return Result.fail(500, "服务器内部错误，请稍后重试");

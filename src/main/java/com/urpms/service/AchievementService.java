@@ -41,6 +41,10 @@ public class AchievementService {
         this.systemService = systemService;
     }
 
+    /**
+     * 成果分页：管理员看全部；其他人看「自己可见项目下的成果」并上本人登记的独立成果，
+     * 再叠加名称关键字、类型与项目过滤，按发表日期倒序。
+     */
     public Page<Achievement> page(Integer pageNum, Integer pageSize, String keyword, String type,
                                   Integer projectId, SessionUser user) {
         int num = pageNum == null ? 1 : Math.max(1, pageNum);
@@ -71,6 +75,12 @@ public class AchievementService {
         return page;
     }
 
+    /**
+     * 登记或修改成果。
+     *
+     * 关联项目时校验对该项目有访问权；写入前查重——挂项目的按「同项目 + 同名 + 同类型」，
+     * 独立成果按登记人判重，避免不同项目的同名论文互相误拦。
+     */
     public void save(Achievement a, SessionUser user) {
         String name = Validate.trimToNull(a.getName());
         String type = Validate.trimToNull(a.getType());
@@ -136,6 +146,7 @@ public class AchievementService {
         systemService.log(user, "修改成果", "成果 #" + db.getId() + " " + name);
     }
 
+    /** 删除成果：登记人本人或管理员可操作。 */
     public void remove(Integer id, SessionUser user) {
         Achievement db = achievementMapper.selectById(id);
         if (db == null) {

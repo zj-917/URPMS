@@ -10,6 +10,12 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 科研成果，对应 achievement。
+ *
+ * project_id 可为空：挂在项目上的成果随项目可见，独立成果按 owner_id 归属。
+ * 唯一性由 (project_id, name, type) 约束，Service 层写入前会给出友好提示。
+ */
 @Data
 @TableName("achievement")
 public class Achievement {

@@ -13,6 +13,7 @@ public final class PasswordUtil {
     private PasswordUtil() {
     }
 
+/** 生成摘要：盐取用户名，保证同一口令在不同账号下密文不同。 */
     public static String encode(String rawPassword, String salt) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -27,6 +28,7 @@ public final class PasswordUtil {
         }
     }
 
+/** 校验口令：按同样规则重算摘要后比对。 */
     public static boolean matches(String rawPassword, String salt, String encoded) {
         return encode(rawPassword, salt).equalsIgnoreCase(encoded);
     }

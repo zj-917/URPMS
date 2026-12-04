@@ -8,6 +8,12 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
+/**
+ * 分科目预算，对应 fund_budget。同一项目、同一科目只允许一行。
+ *
+ * usedAmount / pendingAmount 不落库：由 FundService 按支出状态汇总后回填，
+ * 分别是已通过金额与待审批金额，两者之和即该科目已占用的额度。
+ */
 @Data
 @TableName("fund_budget")
 public class FundBudget {

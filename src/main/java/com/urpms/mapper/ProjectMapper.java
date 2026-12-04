@@ -7,6 +7,12 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
+/**
+ * 项目表（project）的访问入口，大部分查询继承自 BaseMapper。
+ *
+ * 被 6 个 Service 与启动时的编号对齐器共用；额外提供 selectAllCodes，
+ * 用自定义 SQL 绕过逻辑删除，读取含已删除项目的编号。
+ */
 @Mapper
 public interface ProjectMapper extends BaseMapper<Project> {
 

@@ -19,6 +19,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * 登录会话入口：登录、登出、当前用户、演示账号。
+ *
+ * 登录成功后把会话用户写入 session；后续请求由 AuthInterceptor 每请求回查数据库刷新角色。
+ * 本类的登录与登出是全项目仅有的两个不走拦截器的接口。
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -34,6 +40,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+/** 登录：校验账号状态与口令，成功后写入 session，返回会话用户。 */
     public Result<SessionUser> login(@RequestBody Map<String, String> body, HttpSession session,
                                      HttpServletRequest request) {
         String username = body.get("username");
@@ -71,17 +78,20 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+/** 登出：销毁 session；前端同时清除本地用户缓存。 */
     public Result<Void> logout(HttpSession session) {
         session.invalidate();
         return Result.ok();
     }
 
     @GetMapping("/me")
+/** 当前登录用户。拦截器已按数据库刷新过上下文，这里直接返回。 */
     public Result<SessionUser> me() {
         return Result.ok(UserContext.get());
     }
 
     @GetMapping("/demo-accounts")
+/** 演示账号列表，供登录页展示，不含任何口令信息。 */
     public Result<Object> demoAccounts() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("admin", "admin / 123456");

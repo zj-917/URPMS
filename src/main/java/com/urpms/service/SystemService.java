@@ -50,10 +50,12 @@ public class SystemService {
         this.projectMapper = projectMapper;
     }
 
+    /** 全部学院，按主键升序。下拉选项与学院维护列表都用它。 */
     public List<SysDept> depts() {
         return deptMapper.selectList(new QueryWrapper<SysDept>().orderByAsc("id"));
     }
 
+    /** 学院 ID（字符串）到名称的映射，供列表批量拼展示字段，避免逐行查库。 */
     public Map<String, String> deptMap() {
         Map<String, String> m = new HashMap<>();
         for (SysDept d : depts()) {
@@ -94,6 +96,14 @@ public class SystemService {
         return list;
     }
 
+    /**
+     * 新增或修改用户，仅管理员可调用。
+     *
+     * 新增：账号唯一，未填口令时默认 123456，状态直接置为正常。
+     * 修改：不能停用当前登录账号、不能改自己的角色；status 未传则保持原值，
+     * 避免"编辑资料"把停用账号意外恢复；口令留空则不改动原摘要。
+     * 口令长度统一限定 6..32 位。
+     */
     public void saveUser(SysUser u, SessionUser operator) {
         requireAdmin(operator);
         String username = Validate.trimToNull(u.getUsername());
@@ -173,6 +183,7 @@ public class SystemService {
         }
     }
 
+    /** 管理员重置口令：未指定新口令时回到默认值 123456，并写一条审计日志。 */
     public void resetPassword(Integer id, String rawPassword, SessionUser operator) {
         requireAdmin(operator);
         SysUser u = userMapper.selectById(id);
@@ -186,10 +197,12 @@ public class SystemService {
         log(operator, "重置口令", "账号 " + u.getUsername(), null);
     }
 
+    /** 通知公告，按发布时间倒序。数量少，未做分页。 */
     public List<SysNotice> notices() {
         return noticeMapper.selectList(new QueryWrapper<SysNotice>().orderByDesc("create_time"));
     }
 
+    /** 发布或修改通知，仅管理员；标题与内容非空，内容有长度上限。 */
     public void saveNotice(SysNotice n, SessionUser user) {
         requireAdmin(user);
         String title = Validate.trimToNull(n.getTitle());
@@ -217,6 +230,7 @@ public class SystemService {
         }
     }
 
+    /** 删除通知，仅管理员。 */
     public void removeNotice(Integer id, SessionUser user) {
         requireAdmin(user);
         SysNotice db = noticeMapper.selectById(id);
@@ -227,6 +241,7 @@ public class SystemService {
         log(user, "删除通知", db.getTitle(), null);
     }
 
+    /** 最近操作日志，按主键倒序；limit 默认 50，上限 500。 */
     public List<SysLog> logs(Integer limit, SessionUser user) {
         requireAdmin(user);
         int size = limit == null ? 50 : Math.min(500, Math.max(1, limit));
@@ -273,6 +288,7 @@ public class SystemService {
         }
     }
 
+    /** 删除学院：仍被用户或项目引用时拒绝，避免留下悬空引用。 */
     public void removeDept(Integer id, SessionUser operator) {
         requireAdmin(operator);
         SysDept db = deptMapper.selectById(id);
@@ -289,6 +305,7 @@ public class SystemService {
         log(operator, "删除学院", db.getName(), null);
     }
 
+    /** 写操作日志：动作与对象截断到 100 字符，ip 为空时取当前请求来源。 */
     public void log(SessionUser user, String action, String target, String ip) {
         SysLog l = new SysLog();
         l.setUserId(user == null ? null : user.getId());
@@ -300,6 +317,7 @@ public class SystemService {
         logMapper.insert(l);
     }
 
+    /** 日志重载：不显式传 ip，内部自动取当前请求来源。 */
     public void log(SessionUser user, String action, String target) {
         log(user, action, target, null);
     }

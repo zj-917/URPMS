@@ -25,17 +25,20 @@ public class ProfileController {
     }
 
     @GetMapping
+/** 本人资料与三项统计。 */
     public Result<Map<String, Object>> profile() {
         return Result.ok(profileService.profile(UserContext.get()));
     }
 
     @PutMapping
+/** 修改职称、邮箱、电话。 */
     public Result<Void> update(@RequestBody ProfileForm form) {
         profileService.update(form, UserContext.get());
         return Result.ok();
     }
 
     @PostMapping("/password")
+/** 自助改密，校验原密码。 */
     public Result<Void> changePassword(@RequestBody Map<String, String> body) {
         profileService.changePassword(body.get("oldPassword"), body.get("newPassword"), UserContext.get());
         return Result.ok();

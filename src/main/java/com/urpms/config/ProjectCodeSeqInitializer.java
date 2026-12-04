@@ -32,6 +32,7 @@ public class ProjectCodeSeqInitializer implements ApplicationRunner {
     }
 
     @Override
+/** 启动时执行：读取全部历史编号（含已逻辑删除），把流水抬到不低于最大值。 */
     public void run(ApplicationArguments args) {
         // 必须包含已逻辑删除的项目：它们的编号仍占用唯一索引，不能被重新分配
         List<String> codes = projectMapper.selectAllCodes();

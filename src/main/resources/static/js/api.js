@@ -1,4 +1,10 @@
-/* 统一请求封装：同源 Cookie 会话 + 统一错误提示 */
+/*
+ * 统一请求封装：同源 Cookie 会话 + 统一错误提示 + 常用格式化。
+ *
+ * 所有请求最终走 request()：自动序列化 JSON、GET 加时间戳绕过缓存、
+ * 401 清除登录态并跳登录页、非 0 业务码弹出 msg。
+ * 调用方拿到的是 data 本身，不需要再判断 code。
+ */
 (function (global) {
   const TOKEN_KEY = 'urpms_user';
 

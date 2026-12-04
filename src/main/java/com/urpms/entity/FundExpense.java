@@ -10,6 +10,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 经费支出，对应 fund_expense，带审批状态。
+ *
+ * status 三态：PENDING（登记后的默认值）→ APPROVED 或 REJECTED。
+ * 只有 APPROVED 计入「已支出」，PENDING 仍占用科目额度，避免多笔待审叠加突破预算。
+ * operatorId 是登记人，auditor* 是审批人与审批信息。
+ */
 @Data
 @TableName("fund_expense")
 public class FundExpense {

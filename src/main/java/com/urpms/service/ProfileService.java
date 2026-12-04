@@ -52,6 +52,7 @@ public class ProfileService {
         this.systemService = systemService;
     }
 
+    /** 本人资料与三项统计（主持项目数、参与项目数、登记成果数），供个人中心首屏。 */
     public Map<String, Object> profile(SessionUser user) {
         SysUser db = require(user);
         db.setPassword(null);
@@ -84,6 +85,7 @@ public class ProfileService {
                 .in("id", ids).ne("leader_id", userId));
     }
 
+    /** 更新本人可编辑字段（职称、邮箱、电话），校验邮箱与手机号格式；姓名、角色、学院不由本人修改。 */
     public void update(ProfileForm f, SessionUser user) {
         SysUser db = require(user);
         String title = Validate.trimToNull(f.getTitle());
@@ -105,6 +107,7 @@ public class ProfileService {
         systemService.log(user, "修改个人信息", "账号 " + db.getUsername());
     }
 
+    /** 自助改密：先校验原密码，新口令限定 6..32 位，重新加盐摘要后落库。 */
     public void changePassword(String oldPassword, String newPassword, SessionUser user) {
         if (!StringUtils.hasText(oldPassword) || !StringUtils.hasText(newPassword)) {
             throw new BizException("请填写原密码与新密码");

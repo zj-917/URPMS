@@ -11,12 +11,14 @@ public final class Validate {
     private Validate() {
     }
 
+/** 长度上限校验：null 视为通过，超限抛业务异常并带上字段名。 */
     public static void maxLen(String value, int max, String field) {
         if (value != null && value.length() > max) {
             throw new BizException(field + "最多 " + max + " 个字符");
         }
     }
 
+/** 去首尾空白，空串归一为 null，便于后续统一判空。 */
     public static String trimToNull(String value) {
         if (value == null) {
             return null;

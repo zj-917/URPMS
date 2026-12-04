@@ -9,6 +9,11 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 通知公告，对应 sys_notice，由科研处发布。
+ *
+ * 没有已读回执表，所有登录用户看到同一份列表，按发布时间倒序返回。
+ */
 @Data
 @TableName("sys_notice")
 public class SysNotice {

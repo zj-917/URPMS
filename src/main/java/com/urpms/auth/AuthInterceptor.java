@@ -34,6 +34,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     @Override
+/** 请求进入前：取会话用户 → 回查数据库 → 已停用则注销 → 刷新角色并写入上下文。 */
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
         HttpSession session = request.getSession(false);
@@ -78,6 +79,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     @Override
+/** 请求结束后清理上下文，避免线程复用把上一个请求的用户带给下一个。 */
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
                                 Exception ex) {
         UserContext.clear();

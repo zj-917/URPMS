@@ -10,6 +10,12 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/**
+ * 支出登记入参。
+ *
+ * projectId 由控制器用路径参数覆盖，前端传值无效；
+ * 金额的正数与小数位由注解拦截，业务侧再校验科目必须在预算内、累计占用不超额度。
+ */
 @Data
 public class ExpenseForm {
     private Integer projectId;

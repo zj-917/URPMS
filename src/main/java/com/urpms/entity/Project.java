@@ -13,6 +13,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 科研项目主表实体，对应 project。
+ *
+ * status 存 ProjectStatus 的枚举名；code 在立项通过时生成，受唯一索引保护；
+ * deleted 是逻辑删除标记，普通查询由 MyBatis-Plus 自动过滤，但编号对齐必须读到已删除记录。
+ * exist = false 的字段（负责人/教师/学院名、已支出、进度、状态文案）由 Service 批量回填，仅用于展示。
+ */
 @Data
 @TableName("project")
 public class Project {

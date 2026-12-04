@@ -90,6 +90,12 @@ public class ProjectService {
 
     // ---------------- 查询 ----------------
 
+    /**
+     * 分页查询项目：先按角色限定可见范围，再叠加关键字（名称或编号）、状态、类型、学院与 scope 条件，
+     * 按更新时间倒序，最后批量补齐学院名、教师名与已支出。
+     *
+     * scope = guided 时要求教师角色；分页参数在这里收敛到 1..100。
+     */
     public Page<Project> page(ProjectQuery q, SessionUser user) {
         QueryWrapper<Project> w = new QueryWrapper<>();
         applyVisibility(w, user);
@@ -129,22 +135,30 @@ public class ProjectService {
         return page;
     }
 
+    /**
+     * 项目详情：校验可见性后返回单条记录，并补齐展示字段。
+     *
+     * 学生只能看自己主持或参与的项目，教师与管理员可看全部；不可见时抛 403，不返回空对象。
+     */
     public Project detail(Integer id, SessionUser user) {
         Project p = requireVisible(id, user);
         enrich(Collections.singletonList(p));
         return p;
     }
 
+    /** 审批轨迹，按时间正序返回，详情页「审批记录」页签直接展示。调用方需先经 detail 校验可见性。 */
     public List<ApprovalRecord> approvals(Integer projectId) {
         return approvalMapper.selectList(new QueryWrapper<ApprovalRecord>()
                 .eq("project_id", projectId).orderByAsc("create_time"));
     }
 
+    /** 里程碑节点，按主键升序（即录入顺序）。只读，写入走 saveNode / removeNode。 */
     public List<ProjectNode> nodes(Integer projectId) {
         return nodeMapper.selectList(new QueryWrapper<ProjectNode>()
                 .eq("project_id", projectId).orderByAsc("id"));
     }
 
+    /** 参与成员，逐条补齐姓名。用于详情页说明「当前用户是以什么身份参与」，数据量为个位数，无需批量优化。 */
     public List<ProjectMember> members(Integer projectId) {
         List<ProjectMember> list = memberMapper.selectList(new QueryWrapper<ProjectMember>()
                 .eq("project_id", projectId).orderByAsc("id"));
@@ -174,6 +188,14 @@ public class ProjectService {
     // ---------------- 申报与编辑 ----------------
 
     @Transactional
+    /**
+     * 新建或修改申报材料，返回项目主键。
+     *
+     * 新建：负责人取会话用户、学院强制取学籍学院、状态置草稿，随后写成员与预算。
+     * 修改：仅草稿与已驳回可改，且必须是负责人本人。
+     * 成员先清空再插入（去重、上限 20 人、必须是在校学生）；预算委托 BudgetWriter，
+     * 与经费页共用同一套规则。
+     */
     public Integer save(ProjectForm f, SessionUser user) {
         if (f.getId() == null) {
             if (!user.isStudent()) {
@@ -221,6 +243,12 @@ public class ProjectService {
     }
 
     @Transactional
+    /**
+     * 提交申报：草稿或已驳回 → 待指导教师审核。
+     *
+     * 校验负责人身份与结束日期（过期项目不允许提交），用条件更新抢占状态，
+     * 抢不到说明已被其他请求处理；成功后写一条 SUBMIT 轨迹。
+     */
     public void submit(Integer id, SessionUser user) {
         Project p = requireOwn(id, user);
         if (!canEdit(p.getStatus())) {
@@ -285,6 +313,16 @@ public class ProjectService {
     // ---------------- 审批 ----------------
 
     @Transactional
+    /**
+     * 审批：按当前状态分派到三个环节——指导教师审核、科研处终审、结题确认。
+     *
+     * 教师环节：必须是该项目的指导教师且不能是负责人本人；教师已停用或改角色时允许管理员代办，
+     * 否则项目会永久卡在待审核。科研处环节：通过时生成项目编号，且先抢状态再取号，
+     * 避免失败请求白烧流水。结题环节：复核节点完成度与待审支出。
+     *
+     * @param result  PASS 或 REJECT
+     * @param opinion 审批意见，驳回时必填
+     */
     public void approve(Integer id, String result, String opinion, SessionUser user) {
         if (!"PASS".equals(result) && !"REJECT".equals(result)) {
             throw new BizException("审批结果不合法，只能是 PASS 或 REJECT");
@@ -381,6 +419,11 @@ public class ProjectService {
     }
 
     @Transactional
+    /**
+     * 申请结题：执行中 → 待结题。
+     *
+     * 前置条件：至少一个里程碑且全部完成、没有待审批支出——后者不满足会让那笔支出永久卡死。
+     */
     public void applyFinish(Integer id, SessionUser user) {
         Project p = requireOwn(id, user);
         if (!ProjectStatus.RUNNING.name().equals(p.getStatus())) {
@@ -431,6 +474,12 @@ public class ProjectService {
     }
 
     @Transactional
+    /**
+     * 终止项目：不可逆，非终态项目都可终止。
+     *
+     * 必须填写原因；同时把该项目全部待审支出置为已驳回，
+     * 避免留下既不能审批也不能删除的僵尸记录。
+     */
     public void terminate(Integer id, String opinion, SessionUser user) {
         if (!user.isAdmin()) {
             throw new BizException("只有科研处管理员可以终止项目");
@@ -460,6 +509,11 @@ public class ProjectService {
     }
 
     @Transactional
+    /**
+     * 删除项目：仅草稿与已驳回可删，且必须是负责人本人。
+     *
+     * 采用逻辑删除，审批轨迹与成员记录保留以便追溯；成果只解除项目关联，不随项目删除。
+     */
     public void remove(Integer id, SessionUser user) {
         Project p = requireOwn(id, user);
         if (!canEdit(p.getStatus())) {
@@ -479,6 +533,12 @@ public class ProjectService {
     // ---------------- 进度节点 ----------------
 
     @Transactional
+    /**
+     * 新增或更新里程碑节点，仅执行中项目可写。
+     *
+     * 进度限定 0..100；完成与进度联动——置为已完成会强制 100%，填 100% 也会自动置为已完成，
+     * 并补齐实际完成日期（已有日期不覆盖）。
+     */
     public void saveNode(ProjectNode node, SessionUser user) {
         Project p = requireOwn(node.getProjectId(), user);
         requireNodeWritable(p);
@@ -522,6 +582,7 @@ public class ProjectService {
     }
 
     @Transactional
+    /** 删除里程碑节点，仅执行中项目可操作，且节点必须属于该项目。 */
     public void removeNode(Integer nodeId, Integer projectId, SessionUser user) {
         Project p = requireOwn(projectId, user);
         requireNodeWritable(p);
@@ -792,6 +853,7 @@ public class ProjectService {
         }
     }
 
+    /** 可选的项目类型，供申报表单与列表筛选的下拉使用。 */
     public List<String> projectTypes() {
         List<String> list = new ArrayList<>();
         list.add("基础研究");
@@ -801,6 +863,7 @@ public class ProjectService {
         return list;
     }
 
+    /** 可选的项目级别，与前端下拉保持一致。 */
     public List<String> projectLevels() {
         List<String> list = new ArrayList<>();
         list.add("国家级");

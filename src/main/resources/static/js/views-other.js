@@ -1,8 +1,14 @@
-/* 其他视图：审批中心、成果归档、统计报表、用户管理 */
+/*
+ * 其他视图：待办审批、成果归档、统计报表、系统管理。
+ *
+ * 报表页用 ECharts 渲染四张图，数据一次取回；窗口尺寸变化时统一 resize，
+ * 离开页面销毁实例，避免重复初始化。
+ */
 (function (global) {
   const Views = global.Views = global.Views || {};
   const { ref, reactive, onMounted, onBeforeUnmount, nextTick, computed } = Vue;
 
+/* 待办审批：待处理项目列表 + 待审支出面板，两类操作共用审批弹窗。 */
   Views.Approvals = {
     template: `
     <div>
@@ -109,6 +115,7 @@
       const eOpinion = ref('');
       const eCurrent = ref({});
 
+      // 待办：先取待处理项目，再按角色补取待审支出；后一步失败不影响已渲染的列表
       async function load() {
         loading.value = true;
         try {
@@ -127,6 +134,7 @@
         eOpinion.value = '';
         eDialog.value = true;
       }
+      // 审批支出：通过或驳回，驳回必须填意见
       async function confirmExpense() {
         if (eResult.value === 'REJECT' && !eOpinion.value.trim()) {
           ElementPlus.ElMessage.warning('驳回必须填写理由');
@@ -162,6 +170,7 @@
     }
   };
 
+/* 成果归档：列表与登记/编辑弹窗，按后端返回的可见范围渲染。 */
   Views.Achievements = {
     template: `
     <div>
@@ -287,6 +296,7 @@
         form.remark = row ? row.remark : '';
         dialog.value = true;
       }
+      // 登记或修改成果：挂项目时校验归属，独立成果可留空
       async function save() {
         if (!form.name) { ElementPlus.ElMessage.warning('请填写成果名称'); return; }
         const payload = { ...form, publishDate: form.publishDate || null };
@@ -323,6 +333,7 @@
     }
   };
 
+/* 统计报表：四张 ECharts 图 + 经费执行明细表，数据一次请求取回。 */
   Views.Reports = {
     template: `
     <div>
@@ -386,6 +397,7 @@
       const instances = [];
       const PALETTE = ['#2F6B5F', '#C08A2E', '#3A6EA5', '#A4503F', '#6B5B95', '#7A8B5A', '#4F7A8A'];
 
+      // 环形图：统一图例、标签与配色，避免四张图风格漂移
       function pie(id, data, name) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -409,6 +421,7 @@
         });
         instances.push(chart);
       }
+      // 横向柱状图：学院名较长，左侧预留固定宽度
       function bar(id, data) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -432,6 +445,7 @@
         });
         instances.push(chart);
       }
+      // 折线图：近 12 个月支出趋势，用淡面积做弱强调
       function line(id, labels, values) {
         const el = document.getElementById(id);
         if (!el) return;
@@ -478,6 +492,7 @@
     }
   };
 
+/* 系统管理：用户、学院、操作日志三个页签，仅管理员可进入（路由 meta.roles 已限制）。 */
   Views.Users = {
     template: `
     <div>
@@ -648,6 +663,7 @@
         form.status = row ? row.status : 1;
         dialog.value = true;
       }
+      // 保存用户：新增未填口令默认 123456，编辑时留空表示不修改
       async function save() {
         if (!form.username || !form.realName) { ElementPlus.ElMessage.warning('请填写账号与姓名'); return; }
         await api.post('/api/system/users', { ...form });
@@ -662,6 +678,7 @@
         await api.post('/api/system/users/' + row.id + '/reset-password', {});
         ElementPlus.ElMessage.success('密码已重置为 123456');
       }
+      // 启用/停用：停用后该用户的下一次请求会被拦截器注销会话
       async function toggleStatus(row, enabled) {
         const status = enabled ? 1 : 0;
         if (status === 0 && !(await api.confirm('停用后「' + row.realName + '」将无法登录，确认停用？', '停用账号'))) {
